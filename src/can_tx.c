@@ -7,15 +7,12 @@
 
 static struct can2040 cbus;
 
-void printtx(){
-    printf("successful tx");
-}
+int tx_flag = 0;
 
 static void can2040_cb(struct can2040 *cd, uint32_t notify, struct can2040_msg *msg)
 {
-    // currently don't care about tx event as we'll be validating arrival on RX pico
     if(notify == CAN2040_NOTIFY_TX)
-     printtx();
+        tx_flag=1;
 }
 
 static void PIOx_IRQHandler(void)
@@ -57,5 +54,6 @@ int main() {
     while(1){
         sleep_ms(5);
         can2040_transmit(&cbus, &msg);
+        if(tx_flag) printf("tx_flag");
     }
 }
