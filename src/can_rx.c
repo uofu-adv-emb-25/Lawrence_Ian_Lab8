@@ -3,28 +3,22 @@
 #include <stdio.h>
 #include <pico/stdlib.h>
 #include <string.h>
+#include <FreeRTOS.h>
+#include <task.h>
+#include <queue.h>
 
 #define MAX_SIZE 64
 #define PACKET_SIZE 7
 
 static struct can2040 cbus;
 
-volatile char message[PACKET_SIZE];
-volatile uint8_t msg_flag = 0;
+QueueHandle_t q;
 
 
 static void can2040_cb(struct can2040 *cd, uint32_t notify, struct can2040_msg *msg)
 {
     if (notify == CAN2040_NOTIFY_RX) {
-        size_t len = msg->dlc;
-        if (len >= PACKET_SIZE) {
-            len = PACKET_SIZE - 1;   // leave room for '\0'
-        }
-
-        memcpy(message, msg->data, len);
-        message[len] = '\0';         // make it a valid C string
-
-        msg_flag = 1;
+        xQueueSendToBack(q, msg, portMAX_DELAY);
     }
 }
 
@@ -52,14 +46,23 @@ void canbus_setup(void)
     can2040_start(&cbus, sys_clock, bitrate, gpio_rx, gpio_tx);
 }
 
+void rx_task(void)
+{
+    while(1){
+        struct can2040_msg message;
+        if(xQueueReceive(q, &message, portMAX_DELAY) == pdPASS){
+            printf("Received message: %s\n", message.data);
+        }
+    }
+}
+
 int main() {
     stdio_init_all();
     canbus_setup();
 
-    while(1){
-        if(msg_flag){
-            msg_flag=0;
-            printf("Receieved string: %s", message);
-        }
-    }
+    q = xQueueCreate(50, sizeof(struct can2040_msg));
+
+    TaskHandle_t task;
+    xTaskCreate(rx_task, "rx", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1, NULL);
+    vTaskStartScheduler();
 }
