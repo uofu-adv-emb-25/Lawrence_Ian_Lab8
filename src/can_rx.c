@@ -5,20 +5,26 @@
 #include <string.h>
 
 #define MAX_SIZE 64
-#define PACKET_SIZE 8
+#define PACKET_SIZE 7
 
 static struct can2040 cbus;
 
-char message[PACKET_SIZE];
-uint8_t msg_flag = 0;
+volatile char message[PACKET_SIZE];
+volatile uint8_t msg_flag = 0;
 
 
 static void can2040_cb(struct can2040 *cd, uint32_t notify, struct can2040_msg *msg)
 {
-    // Recieve message and add to a variable that we'll print from in main
-    if(notify == CAN2040_NOTIFY_RX) {
+    if (notify == CAN2040_NOTIFY_RX) {
+        size_t len = msg->dlc;
+        if (len >= PACKET_SIZE) {
+            len = PACKET_SIZE - 1;   // leave room for '\0'
+        }
+
+        memcpy(message, msg->data, len);
+        message[len] = '\0';         // make it a valid C string
+
         msg_flag = 1;
-        strncpy(message, msg, PACKET_SIZE);
     }
 }
 
@@ -55,6 +61,5 @@ int main() {
             msg_flag=0;
             printf("Receieved string: %s", message);
         }
-        else printf("x");
     }
 }

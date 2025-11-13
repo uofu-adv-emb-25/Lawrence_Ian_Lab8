@@ -39,21 +39,53 @@ void canbus_setup(void)
     can2040_start(&cbus, sys_clock, bitrate, gpio_rx, gpio_tx);
 }
 
-int main() {
-    stdio_init_all();
-    canbus_setup();
-
+void tx_task(void *params)
+{
     struct can2040_msg msg;
-    const char *text = "Hello\n\0";
+    const char *text = "Hello\n";
 
     msg.id = 0x123;
     msg.dlc = strlen(text);
-    memset(msg.data, 0, sizeof(msg.data));
     memcpy(msg.data, text, msg.dlc);
 
-    while(1){
-        sleep_ms(5);
+    while (1)
+    {
         can2040_transmit(&cbus, &msg);
-        if(tx_flag) printf("tx_flag");
+
+        if (tx_flag) {
+            tx_flag = 0;
+            printf("TX complete\n");
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(500));
     }
+}
+
+int main() {
+    // stdio_init_all();
+    // canbus_setup();
+
+    // struct can2040_msg msg;
+    // const char *text = "Hello\n\0";
+    // msg.id = 0x123;
+    // msg.dlc = strlen(text);
+    // memset(msg.data, 0, sizeof(msg.data));
+    // memcpy(msg.data, text, msg.dlc);
+
+    // while(1){
+    //     sleep_ms(500);
+    //     can2040_transmit(&cbus, &msg);
+    //     if(tx_flag) printf("tx_flag");
+    // }
+
+    stdio_init_all();
+    canbus_setup();
+
+    xTaskCreate(tx_task, "TX_TASK", 1024, NULL, 1, NULL);
+
+    // Start FreeRTOS scheduler
+    vTaskStartScheduler();
+
+    // Should never get here
+    while(1);
 }
