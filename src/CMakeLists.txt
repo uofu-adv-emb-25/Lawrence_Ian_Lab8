@@ -1,6 +1,6 @@
 # This is the main binary. List your C files here.
 add_executable(can
-    can_rx.c
+    can_both.c
 )
 
 pico_set_program_name(can "test")
