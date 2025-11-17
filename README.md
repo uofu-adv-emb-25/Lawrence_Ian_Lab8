@@ -24,7 +24,7 @@ Once we introduced a small delay into the higher priority node, it resolved our 
 ![showing 1 ms delay solves the issue](./resources/1ms-delay-no-starve.png)
 This image shows the timing of the lower priority tx. The delay is show on the second cursor.
 
-![showing 1st cursor](./resources/first-tx-low)
+![showing 1st cursor](./resources/first-tx-low.png)
 This image shows a zoomed in view of the first cursor to prove that it transmits
 
 ![showing 2nd cursor](./resources/2nd-tx-low.png)
