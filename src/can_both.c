@@ -8,11 +8,13 @@
 #include <queue.h>
 
 UBaseType_t priority = tskIDLE_PRIORITY + 1;
-uint32_t id = 0x2;
+uint32_t id = 0x0;
 
 static struct can2040 cbus;
 #define MAX_SIZE 64
 #define PACKET_SIZE 7
+#define DELAY 1
+#define DELAY_MS 1
 
 int tx_flag = 0;
 QueueHandle_t q;
@@ -67,8 +69,9 @@ void tx_task(void *params)
             tx_flag = 0;
             printf("TX complete\n");
         }
-
-        vTaskDelay(pdMS_TO_TICKS(500));
+        #ifdef DELAY
+            vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
+        #endif
     }
 }
 
